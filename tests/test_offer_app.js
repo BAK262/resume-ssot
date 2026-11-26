@@ -9,7 +9,7 @@ function app(data=seed){
   node('#offer-data').textContent=JSON.stringify(data);
   const document={querySelector:node,querySelectorAll:()=>[],addEventListener:(event,fn)=>events[event]=fn};
   const context={OfferCore:C,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},window:{addEventListener(){},print(){}},navigator:{},prompt:()=> '测试版本',confirm:()=>true,alert:()=>{},console,Date,Set,Map};
-  vm.runInNewContext(source.replace(/  render\(\);\r?\n\}\)\(\);/,'  globalThis.testUnits={fmt,input,read,rowType,fieldType,esc};\n  render();\n})();'),context);
+  vm.runInNewContext(source.replace(/  render\(\);\r?\n\}\)\(\);/,'  globalThis.testUnits={fmt,input,read,rowType,fieldType,esc,displayValue,collectRows};\n  render();\n})();'),context);
   const click=b=>events.click({target:{closest:()=>({dataset:{},...b})}});
   return {node,click,events,units:context.testUnits};
 }
@@ -50,12 +50,37 @@ storage.clear();a=app();a.click({dataset:{inline:'fictional-a',key:'start'}});as
 a.node('#editForm').onsubmit({preventDefault(){},target:{elements:{namedItem:()=>({value:'2026-07-15'})}}});assert.match(a.node('#content').innerHTML,/2026-07-15/);assert.doesNotMatch(a.node('#content').innerHTML,/NaN/);
 
 const units=app().units;
-assert.equal(units.fmt(22000),'22k');assert.equal(units.fmt(35500),'35.5k');assert.equal(units.fmt(35500.01),'35.5k');assert.equal(units.fmt(0),'0k');assert.equal(units.fmt(-2000),'-2k');assert.equal(units.fmt(null),'待确认');
+assert.equal(units.fmt(22000,'k'),'22k');assert.equal(units.fmt(35500,'k'),'35.5k');assert.equal(units.fmt(35500.01,'k'),'35.5k');assert.equal(units.fmt(0,'k'),'0k');assert.equal(units.fmt(-2000,'k'),'-2k');assert.equal(units.fmt(null),'待确认');
 assert.match(units.input('amount',35500,'money'),/value="35.5"/);
 const amountForm={elements:{namedItem:()=>({value:'35.5'})}};assert.equal(units.read(amountForm,'amount','money'),35500);assert.equal(units.read(amountForm,'rate','number'),35.5);
 assert.equal(units.rowType('fee',{mode:'rate'}),'number');assert.equal(units.rowType('fee',{mode:'amount'}),'money');assert.equal(units.fieldType('deduction','number'),'money');assert.equal(units.fieldType('trialMonths','number'),'number');
-assert.equal(units.esc('预算 6,000 元；行权 2 元/份'),'预算 6k；行权 0k/份');
+assert.equal(units.esc('预算 6,000 元；行权 2 元/份'),'预算 6,000 元；行权 2 元/份');
 for(const n of [0,0.01,35500.01,123456.78]){const form={elements:{namedItem:()=>({value:String(n/1000)})}};assert.equal(units.read(form,'amount','money'),n);}
 console.log('Offer units: k formatting, money round trips, text amounts and unchanged rates/months passed.');
 
-assert.equal(units.fmt(35560),'35.6k');assert.equal(units.fmt(35540),'35.5k');
+assert.equal(units.fmt(35560,'k'),'35.6k');assert.equal(units.fmt(35540,'k'),'35.5k');
+
+// Annual inputs preserve cents; monthly and annual views use their own units.
+assert.equal(units.fmt(600000),'60w');assert.equal(units.fmt(-20000),'-2w');
+assert.equal(units.fmt(0),'0w');assert.equal(units.fmt(null),'待确认');
+assert.match(units.input('amount',600000,'annualMoney'),/value="60"/);
+assert.match(units.input('amount',600000,'annualMoney'),/<span>w<\/span>/);
+assert.equal(units.fieldType('quotedPackage','number'),'annualMoney');
+assert.equal(units.rowType('incomeMoney',{frequency:'monthly'}),'money');
+assert.equal(units.rowType('incomeMoney',{frequency:'annual'}),'annualMoney');
+assert.equal(units.rowType('incomeMoney',{frequency:'once'}),'annualMoney');
+for(const n of [0,0.01,35500.01,123456.78]){const form={elements:{namedItem:()=>({value:String(n/10000)})}};assert.equal(units.read(form,'amount','annualMoney'),n);}
+assert.equal(units.read({elements:{namedItem:()=>({value:''})}},'amount','annualMoney'),null);
+storage.clear();a=app();
+const componentText=a.units.displayValue(seed.records[0],'components');
+for(const p of C.val(seed.records[0],'components'))assert.ok(componentText.includes(a.units.fmt(p.amount,p.frequency==='monthly'?'k':'w')));
+a.click({dataset:{edit:'taxYears'}});assert.match(a.node('#editBody').innerHTML,/<span>w<\/span>/);assert.doesNotMatch(a.node('#editBody').innerHTML,/<span>k<\/span>/);
+// A frequency change reads the amount in the previous unit before rerendering.
+a.click({dataset:{edit:'components'}});
+a.node('#editForm').elements.namedItem=name=>name==='0_amount'?{value:'35.5'}:name==='0_frequency'?{value:'annual'}:null;
+a.events.change({target:{name:'0_frequency',value:'annual'}});
+assert.match(a.node('#editBody').innerHTML,/name="0_amount"[^>]*value="3.55"/);
+a.node('#editForm').elements.namedItem=name=>name==='0_amount'?{value:'3.55'}:name==='0_frequency'?{value:'monthly'}:null;
+a.events.change({target:{name:'0_frequency',value:'monthly'}});
+assert.match(a.node('#editBody').innerHTML,/name="0_amount"[^>]*value="35.5"/);
+console.log('Offer units: monthly k, annual w, cent precision and frequency switches passed.');

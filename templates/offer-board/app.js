@@ -1,12 +1,10 @@
 (function(){
   'use strict';
   const C=OfferCore, $=s=>document.querySelector(s);
-  const moneyText=x=>String(x??'').replace(/([\d,]+(?:\.\d+)?)\s*(万元|千元|元)/g,(_,n,u)=>formatK(Number(n.replace(/,/g,''))*({万元:10000,千元:1000,元:1}[u])));
-  const formatK=n=>(n/1000).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:1})+'k';
-  const esc=x=>moneyText(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const seed=C.validate(JSON.parse($('#offer-data').textContent)), key='resume-ssot-offer-board-v1:'+seed.boardId;
   let state=C.clone(seed), base=C.clone(seed), conflicts=[], tab='compare', activeId='', draft=null, unknownOnly=false,  editAction=null, storageError='';
-  const fmt=n=>C.known(n)?formatK(n):'待确认';
+  const fmt=(n,unit='w')=>C.known(n)?(n/(unit==='w'?10000:1000)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:1})+unit:'待确认';
   const show=v=>v==null||v===''?'待确认':typeof v==='boolean'?(v?'是':'否'):String(v);
   let lastSaved=null;
   try {const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached){C.validate(cached.data);C.validate(cached.base);const merged=C.merge(cached.base,cached.data,seed);state=merged.data;conflicts=[...(cached.conflicts||[]),...merged.conflicts];lastSaved=C.clone(cached.data);}}catch(e){storageError='本机缓存读取失败；请先导出当前资料并检查浏览器存储：'+e.message;}
@@ -33,15 +31,15 @@
     if(k==='start'&&/^\d{4}-\d{2}$/.test(v||''))return v+'（具体日期待补充）';
     if(C.bundles[k])return C.bundledValue(r,k)||'待确认';
     if(k==='calcSettings'){const n=C.calculate(r,calcYear,scenario,bonusMode).missing.length;return n?'补充测算资料 · '+n+' 项待确认':'测算资料已齐，可查看结果';}
-    if(k==='components')return v.map(p=>`${p.name||'未命名'}：${fmt(p.amount)} / ${{monthly:'月',annual:'年',once:'次'}[p.frequency]}${p.terms?'；'+p.terms:''}`).join('\n')+(C.bundledValue(r,'bonusTerms')?'\n'+C.bundledValue(r,'bonusTerms'):'')||'待补充';
-    if(k==='contributions')return v.map(p=>`${p.name||'缴费项目'}：个人 ${p.mode==='rate'?show(p.employee)+'%':fmt(p.employee)}，单位 ${p.mode==='rate'?show(p.employer)+'%':fmt(p.employer)}；${p.from||'?'} 至 ${p.to||'?'}`).join('\n')+(C.val(r,'contributionTerms')?'\n'+C.val(r,'contributionTerms'):'')||'待补充';
+    if(k==='components')return v.map(p=>`${p.name||'未命名'}：${fmt(p.amount,p.frequency==='monthly'?'k':'w')} / ${{monthly:'月',annual:'年',once:'次'}[p.frequency]}${p.terms?'；'+p.terms:''}`).join('\n')+(C.bundledValue(r,'bonusTerms')?'\n'+C.bundledValue(r,'bonusTerms'):'')||'待补充';
+    if(k==='contributions')return v.map(p=>`${p.name||'缴费项目'}：个人 ${p.mode==='rate'?show(p.employee)+'%':fmt(p.employee,'k')}，单位 ${p.mode==='rate'?show(p.employer)+'%':fmt(p.employer,'k')}；${p.from||'?'} 至 ${p.to||'?'}`).join('\n')+(C.val(r,'contributionTerms')?'\n'+C.val(r,'contributionTerms'):'')||'待补充';
     if(k==='taxYears')return v.map(p=>`${p.year}：其他收入 ${fmt(p.income)}，全年专项附加扣除 ${fmt(p.annualSpecial)}`).join('\n')||'待补充';
     if(k==='custom')return v.map(p=>`${p.name}：${p.value||'待补充'}`).join('\n')||'添加自定义项目';
     return k==='quotedPackage'?fmt(v):show(v);
   }
   function renderTable(list){
     const scroller=$('#comparison-table')?.parentElement;const scrollTop=scroller?.scrollTop||0,scrollLeft=scroller?.scrollLeft||0;
-    let html=`<div class="controls"><label><input id="unknownOnly" type="checkbox" ${unknownOnly?'checked':''}> 只看待补充</label><a href="#salary-analysis">薪酬分析 ↓</a><span class="help">金额单位：k（千元）。点击内容编辑，自动计算。未知留空，明确没有填 0。</span></div><div class="table-wrap"><table class="compare compact" id="comparison-table"><thead><tr><th>对比项目</th>${list.map(r=>`<th><button class="cell-edit" data-inline="${esc(r.id)}" data-key="company">${esc(title(r))}</button></th>`).join('')}</tr></thead><tbody>`;
+    let html=`<div class="controls"><label><input id="unknownOnly" type="checkbox" ${unknownOnly?'checked':''}> 只看待补充</label><a href="#salary-analysis">薪酬分析 ↓</a><span class="help">月度金额用 k（千元），年度及一次性金额用 w（万元）。点击内容编辑，自动计算。未知留空，明确没有填 0。</span></div><div class="table-wrap"><table class="compare compact" id="comparison-table"><thead><tr><th>对比项目</th>${list.map(r=>`<th><button class="cell-edit" data-inline="${esc(r.id)}" data-key="company">${esc(title(r))}</button></th>`).join('')}</tr></thead><tbody>`;
     const row=(k,label)=>`<tr><th>${esc(label)}</th>${list.map(r=>`<td><button class="cell-edit" data-inline="${esc(r.id)}" data-key="${k}">${esc(displayValue(r,k))}</button></td>`).join('')}</tr>`;
     for(const [name,fields]of C.comparisonGroups){
       let entries=fields.filter(([k])=>k!=='company');
@@ -75,7 +73,7 @@
     if(draft){const real=C.calculate(current(),calcYear,scenario,bonusMode);html+=`<p class="notice">相较真实报价：税前差额 ${fmt(C.known(result.gross)&&C.known(real.gross)?result.gross-real.gross:null)}；到账差额 ${fmt(result.net!==null&&real.net!==null?result.net-real.net:null)}</p>`;}
     html+=`<details><summary>另一种奖金计税方式</summary><p>${bonusMode==='combined'?'单独计税':'并入综合所得'}：全年个税 ${fmt(other.finalTax)}，汇算后现金 ${fmt(other.finalNet)}</p><p>${other.missing.map(esc).join('；')}</p><p class="help">只在资格、发放年度和个人全年背景完整时比较。当前已核实单独计税政策至 2027 年底。</p></details>`;
     html+=`<details><summary>计算依据与假设</summary><p>月到账＝本月现金收入－个人缴费－本月预扣税；固定／目标方案分别计算。公积金账户新增另列。</p><p>综合所得按年度税率累计预扣；汇算使用全年扣除与年度背景。跨年窗口相加各年实际预扣后的月到账，不把两年收入合并计税。</p><ul>${result.warnings.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p>政策来源：<a href="https://www.chinatax.gov.cn/n810341/n810760/c3959585/content.html" target="_blank" rel="noopener">工资预扣</a> · <a href="https://fgk.chinatax.gov.cn/zcfgk/c102416/c5211524/content.html" target="_blank" rel="noopener">全年一次性奖金</a></p></details>`;
-    html+='<details><summary>逐月数值明细</summary><div class="table-wrap"><table><thead><tr><th>发放月</th><th>税前现金</th><th>个人缴费</th><th>预扣税</th><th>预计到账</th><th>公积金个人</th><th>公积金单位</th></tr></thead><tbody>'+result.rows.map(x=>`<tr><td>${x.month}</td>${[x.gross,x.employee,result.blocked?null:x.tax,result.blocked?null:x.net,x.housingPersonal,x.housingEmployer].map(n=>`<td class="numbers">${fmt(n)}</td>`).join('')}</tr>`).join('')+'</tbody></table></div></details>';
+    html+='<details><summary>逐月数值明细</summary><div class="table-wrap"><table><thead><tr><th>发放月</th><th>税前现金</th><th>个人缴费</th><th>预扣税</th><th>预计到账</th><th>公积金个人</th><th>公积金单位</th></tr></thead><tbody>'+result.rows.map(x=>`<tr><td>${x.month}</td>${[x.gross,x.employee,result.blocked?null:x.tax,result.blocked?null:x.net,x.housingPersonal,x.housingEmployer].map(n=>`<td class="numbers">${fmt(n,'k')}</td>`).join('')}</tr>`).join('')+'</tbody></table></div></details>';
     $('#content').innerHTML=html;
   }
   function salaryCharts(r,result,fixed){
@@ -92,8 +90,8 @@
     html+='<section class="chart-panel"><h3>'+ (net?'每个月能到账多少':'逐月税前现金')+'</h3><p class="help">'+(net?'按实际预扣后的现金流':'税后条件待补齐，先展示已录税前小计')+' · '+calcYear+' 年</p>';
     if(finite.length){
       const lo=Math.min(0,...finite),hi=Math.max(1,...finite),y=v=>150-(v-lo)/(hi-lo)*120,zero=y(0);
-      html+=`<svg class="monthly-chart" viewBox="0 0 600 190" role="img" aria-label="${esc(result.rows.map((x,i)=>x.month+' '+fmt(values[i])).join('；'))}"><text x="0" y="15">${esc(fmt(hi))}</text><line x1="0" x2="600" y1="${zero}" y2="${zero}" stroke="#9ba9a8"/>`;
-      result.rows.forEach((x,i)=>{const n=values[i],px=10+i*49;if(C.known(n))html+=`<rect x="${px}" y="${Math.min(y(n),zero)}" width="28" height="${Math.max(1,Math.abs(y(n)-zero))}" rx="3" fill="${n<0?'#b35a48':'#287b70'}"><title>${x.month}：${fmt(n)}</title></rect>`;html+=`<text x="${px+14}" y="174" text-anchor="middle">${i+1}月</text>`;});
+      html+=`<svg class="monthly-chart" viewBox="0 0 600 190" role="img" aria-label="${esc(result.rows.map((x,i)=>x.month+' '+fmt(values[i],'k')).join('；'))}"><text x="0" y="15">${esc(fmt(hi,'k'))}</text><line x1="0" x2="600" y1="${zero}" y2="${zero}" stroke="#9ba9a8"/>`;
+      result.rows.forEach((x,i)=>{const n=values[i],px=10+i*49;if(C.known(n))html+=`<rect x="${px}" y="${Math.min(y(n),zero)}" width="28" height="${Math.max(1,Math.abs(y(n)-zero))}" rx="3" fill="${n<0?'#b35a48':'#287b70'}"><title>${x.month}：${fmt(n,'k')}</title></rect>`;html+=`<text x="${px+14}" y="174" text-anchor="middle">${i+1}月</text>`;});
       html+='</svg>';
     }else html+='<p class="chart-empty">填写入职日期与收入后显示逐月图</p>';
     html+='</section></div>';
@@ -102,18 +100,18 @@
     return html;
   }
   const schemas={
-    components:[['name','项目名'],['kind','收入性质','fixed|固定,variable|浮动,once|一次性,equity|股权（单列）,reimbursement|报销（单列）'],['amount','每次金额','money'],['frequency','发放频次','monthly|每月,annual|每年,once|一次'],['from','开始月（留空沿用入职月）；一次性需填','month'],['to','结束月（周期项目）','month'],['payMonth','年度项目发放月 1–12','number'],['tax','计税处理','wage|工资综合所得,bonus|符合条件的全年一次性奖,exempt|有依据免税,unknown|待核实'],['trial','月项目参与试用期折扣','boolean'],['terms','发放、首年折算、返还条件'],['source','免税适用依据']],
+    components:[['name','项目名'],['kind','收入性质','fixed|固定,variable|浮动,once|一次性,equity|股权（单列）,reimbursement|报销（单列）'],['amount','每次金额','incomeMoney'],['frequency','发放频次','monthly|每月,annual|每年,once|一次'],['from','开始月（留空沿用入职月）；一次性需填','month'],['to','结束月（周期项目）','month'],['payMonth','年度项目发放月 1–12','number'],['tax','计税处理','wage|工资综合所得,bonus|符合条件的全年一次性奖,exempt|有依据免税,unknown|待核实'],['trial','月项目参与试用期折扣','boolean'],['terms','发放、首年折算、返还条件'],['source','免税适用依据']],
     contributions:[['name','险种／项目名'],['category','类别','social|社会保险,housing|公积金,annuity|企业年金／其他'],['mode','输入方式','amount|直接填月缴额,rate|基数与比例'],['employee','个人','fee'],['employer','单位','fee'],['base','申报基数（比例模式）','money'],['min','基数下限（比例模式）','money'],['max','基数上限（比例模式）','money'],['fixed','个人额外固定费用','money'],['rounding','取整','cent|分,yuan|元'],['from','缴费开始月','month'],['to','缴费结束／政策有效月','month'],['deduct','个人部分已确认可税前扣除','boolean'],['source','缴费地、政策来源与核验日']],
-    taxYears:[['year','年度','number'],['income','其他综合所得收入额（非应纳税所得额；无则0）','money'],['deduction','其他所得允许扣除（不含60k及本表已计扣除）','money'],['withheld','其他所得已预扣税（无则0）','money'],['annualSpecial','全年专项附加扣除（含未就业月份，按实际资格）','money'],['bonusUsed','其他单位已用本年奖金单独计税','boolean'],['source','依据与年度假设']],
+    taxYears:[['year','年度','number'],['income','其他综合所得收入额（非应纳税所得额；无则0）','annualMoney'],['deduction','其他所得允许扣除（不含6w及本表已计扣除）','annualMoney'],['withheld','其他所得已预扣税（无则0）','annualMoney'],['annualSpecial','全年专项附加扣除（含未就业月份，按实际资格）','annualMoney'],['bonusUsed','其他单位已用本年奖金单独计税','boolean'],['source','依据与年度假设']],
     custom:[['name','比较项'],['value','内容'],['source','出处／确认程度']]
   };
-  const rowType=(type,row)=>type==='fee'?(row.mode==='rate'?'number':'money'):type;
-  const fieldType=(key,type)=>['deduction','otherDeduction','quotedPackage'].includes(key)?'money':type;
-  function input(name,value,type){if(type==='money')return `<span class="money-input"><input name="${name}" type="number" step="0.00001" min="0" value="${C.known(value)?value/1000:''}" aria-label="金额（k，千元）"><span>k</span></span>`;if(type==='boolean')return `<select name="${name}"><option value="">待确认</option><option value="true" ${value===true?'selected':''}>是</option><option value="false" ${value===false?'selected':''}>否</option></select>`;
+  const rowType=(type,row)=>type==='incomeMoney'?(row.frequency==='monthly'?'money':'annualMoney'):type==='fee'?(row.mode==='rate'?'number':'money'):type;
+  const fieldType=(key,type)=>key==='quotedPackage'?'annualMoney':['deduction','otherDeduction'].includes(key)?'money':type;
+  function input(name,value,type){if(type==='money'||type==='annualMoney'){const annual=type==='annualMoney',scale=annual?10000:1000,unit=annual?'w':'k';return `<span class="money-input"><input name="${name}" type="number" step="${annual?0.000001:0.00001}" min="0" value="${C.known(value)?value/scale:''}" aria-label="金额（${unit}，${annual?'万元':'千元'}）"><span>${unit}</span></span>`;}if(type==='boolean')return `<select name="${name}"><option value="">待确认</option><option value="true" ${value===true?'selected':''}>是</option><option value="false" ${value===false?'selected':''}>否</option></select>`;
     if(type?.includes('|'))return `<select name="${name}">${type.split(',').map(x=>{const [v,t]=x.split('|');return `<option value="${v}" ${v===value?'selected':''}>${t}</option>`;}).join('')}</select>`;
     if(type==='number'||type==='month'||type==='date')return `<input name="${name}" type="${type}" ${type==='number'?'step="any" min="0"':''} value="${esc(value)}">`;
     return `<textarea name="${name}">${esc(value)}</textarea>`;}
-  function read(form,name,type){const value=form.elements.namedItem(name).value;return type==='money'?(value===''?null:C.money(Number(value)*1000)):type==='number'?(value===''?null:Number(value)):type==='boolean'?(value===''?null:value==='true'):value;}
+  function read(form,name,type){const value=form.elements.namedItem(name).value;return type==='money'||type==='annualMoney'?(value===''?null:C.money(Number(value)*(type==='annualMoney'?10000:1000))):type==='number'?(value===''?null:Number(value)):type==='boolean'?(value===''?null:value==='true'):value;}
   let editRows=[];
   function openEdit(k){const r=editable();if(!r)return;editAction=k;$('#editError').textContent='';
     if(k==='calcSettings'){editRows=C.groups[5][2];$('#editTitle').textContent='测算条件';$('#editBody').innerHTML='<div class="edit-grid">'+editRows.map(([key,t,type])=>`<label>${key==='trialFactor'?'试用月薪系数（无试用期自动按 1）':t}${key==='trialFactor'&&C.val(r,'trialMonths')===0?input(key,1,type).replace('<input ','<input disabled '):input(key,C.val(r,key),fieldType(key,type))}</label>`).join('')+'</div>';}
