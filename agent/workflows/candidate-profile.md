@@ -70,7 +70,7 @@
 
 ## 与 job-match 联动
 
-[job-match.md](job-match.md) 步骤 1 写 `search-brief.json` 时：
+[job-match.md](job-match.md) 步骤 1 制定本轮检索计划时：
 
 - **必须**读 `offers/candidate-profile.json`
 - `ssot_summary` 可压缩自画像 + 档案；`role_directions` / `keywords` / `negative` 优先从画像继承

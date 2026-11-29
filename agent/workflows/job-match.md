@@ -14,11 +14,9 @@
 | --- | --- |
 | 经历档案 | `ssot.json` 已有可用事实 |
 | 正式表 | `offers/job-match-industry.html`（无则从 `templates/job-match-board.html` 复制） |
-| 临时目录 | `offers/_scratch/`（自动建） |
 | 硬过滤 | 读 `config.json` → `job_match.hard_filters`；无则从经历档案地点/入职窗口推断，**先确认再搜** |
 | 投递进度 | `offers/application-tracker.html`（无则从模板复制；见 [offer.md](offer.md)） |
 | 求职画像 | `offers/candidate-profile.json`（无则先走 [candidate-profile.md](candidate-profile.md)） |
-| 搜岗总账 | `offers/_scratch/search-ledger.json`（`slug` / `name` / `last_searched_at` / `last_result` / `watch?`；无则步骤 1 前用 `match-*` 建空架） |
 
 **信息源（平等，无平台优先级）**
 
@@ -36,15 +34,15 @@
 
 **去重**
 
-- 已在进度表的岗（已生成投递版 / 已投递）**不得**再进 `JOBS`；按公司+岗位或 `jdUrl` 排除
-- 搜岗总账已有 `slug` 且无复查理由**不得**再派实搜；复查仅当 `watch` 到期、用户点名、或校招窗口明显新开
+- 搜索前读取可投岗位表和投递进度表的全部岗位（含归档），入库前重新核对两表及本轮候选。优先按招聘主体和职位编号匹配，其次用同一 JD 详情链接；缺少编号或链接时，结合公司、岗位名、团队、地点和职责判定。
+- 可投岗位表已有的职位按原记录更新；投递进度表已有的职位沿用其进度。同一公司的不同职位分别判断。
 
 ---
 
 ## 流水线
 
 ```
-0 求职画像 → 1 脑暴 brief → 2 实搜 match-*.json → 3 审计入库 JOBS
+0 求职画像 → 1 脑暴 brief → 2 实搜并核对 JD → 3 审计入库 JOBS
 ```
 
 ### 0 · 求职画像（扩岗前默认）
@@ -52,20 +50,18 @@
 走 [candidate-profile.md](candidate-profile.md)：读经历档案 + 投递进度 + 已投投递版 → 更新 `offers/candidate-profile.json`。
 
 - 扩面/刷新岗位表前**默认执行**；若 `updated_at` 早于投递进度或档案 `meta.updated_at`，必须刷新
-- 用户明确说「画像不用更新」可跳过，审计日志记一句
+- 用户明确说「画像不用更新」可跳过
 
 ### 1 · 关键词脑暴（1 agent）
 
-读 `candidate-profile.json` + `ssot.json`（person / engagements / outputs / metrics / constraints）+ 可选投递进度 + `search-ledger.json`。
+读求职画像、经历档案和上述两张表，按本轮目标确定公司与关键词。
 
 - 画像 `role_directions`、`keywords`（含 negative）、`job_preferences`、`audit_axes` **优先继承**到 brief
 - `ssot_summary` 可压缩自 `identity_one_liner` 与能力柱
-- `priority: 1` 的 `slug` 不得与总账重复，除非 `watch` 复查或用户点名重搜
-- brief `notes` 写「已排除总账 N 家 / 本轮复查 M 家」
 - **本轮默认**：`priority: 1` 填 **3–5 家**并只搜这些；2/3 作扩面候选，**用户说扩面再开**
 - 本步**不**编造具体在招岗位名
 
-写 `offers/_scratch/search-brief.json`：
+本轮检索计划可在会话中按以下结构组织：
 
 ```json
 {
@@ -113,7 +109,7 @@ If the user chooses a platform MCP/CLI fallback and `boss-agent` is configured, 
 2. 猎头匿名但有猎聘**同文案**帖 → 交叉核验薪酬/职责，**勿**当雇主官网
 3. 实搜后仍无官源 → `channel_note` 写「无官网招聘页；投递：Boss 直聊 / 猎聘沟通 / 邮件 xxx」
 
-每企写 `offers/_scratch/match-<slug>.json`：
+按以下字段整理本轮候选。需要临时文件时，仅在本轮使用，完成后清理。
 
 ```json
 {
@@ -141,11 +137,10 @@ If the user chooses a platform MCP/CLI fallback and `boss-agent` is configured, 
 
 - 只收录：页面真实存在、可开 JD、地点过硬过滤
 - 登录墙 / 0 命中 → `misses_or_notes`
-- 落盘后**立刻**更新总账：`last_searched_at`、`last_result`（`hit`|`miss`）；窗口未开写 `watch`
 
 ### 3 · 审计入库（1 agent）
 
-再读经历档案 + 全部 `match-*.json`（+ 可选投递进度）+ **本会话用户已说清的求职标准**。
+复核候选时读取经历档案、两张表和本轮检索结果，结合本会话用户已说清的求职标准。
 
 **目标函数（与步骤 2 不同）**
 
@@ -173,12 +168,9 @@ If the user chooses a platform MCP/CLI fallback and `boss-agent` is configured, 
 
 **入库动作**
 
-- 覆盖更新正式表 `JOBS`；保留页面结构 / TRACKS / 渲染逻辑
+- 将新增或已核实有变化的岗位合并到正式表 `JOBS`；保留页面结构 / TRACKS / 渲染逻辑
 - `href` = JD 详情 URL（禁止只写门户首页）
 - `why` = 匹配理由 1–2 句（锚经历档案）+ 薪酬 / 官源 / **投递方式**（有则记，无则略）
-- 写 `audit-log.json` 或 `audit-log-*.json`：`stats` + `kept[]` + `dropped_sample[]`
-- 同步总账 `last_result`；对口但窗口未开写/刷新 `watch`
-- 可选在 `kept[]`/`dropped_sample[]` 用自然语言写裁断理由
 
 **JOBS 字段**
 
@@ -201,7 +193,7 @@ If the user chooses a platform MCP/CLI fallback and `boss-agent` is configured, 
 - 标题含实习 / 了解 / 探索 / 科研·了解 → `archived`
 - 用户当轮明确「待投」→ `ready`；「同司名额已满」→ `backup`
 
-薪酬、官源、投递方式只写进 `why`，不单开表列；`match-*.json` 可保留 `salary` / `channel_note` 备查。看板排序含：综合 / 优先 / **时间新→旧·旧→新** / 公司。
+薪酬、官源、投递方式只写进 `why`，不单开表列。看板排序含：综合 / 优先 / **时间新→旧·旧→新** / 公司。
 
 ---
 
@@ -266,6 +258,6 @@ If the user chooses a platform MCP/CLI fallback and `boss-agent` is configured, 
 
 ## 完成后（对用户）
 
-短报：本轮搜了几家 → 初匹配数 → **过筛入库数**（已扣进度表重复）· 优先打开哪几条 · 打开可投岗位表。
+短报：本轮搜了几家 → 初匹配数 → **过筛入库数**（已按两表排重）· 优先打开哪几条 · 打开可投岗位表。
 
 入库口径是「更可能进面」，不是「关键词相关」。中途失败：短报「搜了几家 / 卡在哪」即可续跑；用户要扩面再说 priority 2/3。
