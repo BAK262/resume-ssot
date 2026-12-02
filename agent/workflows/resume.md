@@ -21,7 +21,9 @@
 
 ### 输出
 
-`resumes/industry_base.html`（不覆盖用户定稿除非明确要求）
+优先沿用工作区配置和目录约定；无约定时产业版用 `resumes/industry_base.html`，学术版用 `resumes/academic_base.html`。不覆盖用户定稿除非明确要求。
+
+学术版执行[学术版规则](../rules/resume.md#学术版高校教研求职)，使用学术模板：先核查研究贡献、教学及项目组织的证据，再检查常用栏目、引文格式和实际PDF。交付HTML、可发送命名的PDF及从最终HTML导出的纯文本；完成实际页面验收后交付。
 
 ---
 

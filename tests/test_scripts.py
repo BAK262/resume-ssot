@@ -115,9 +115,25 @@ def test_resume_presentation_contract() -> None:
         assert re.fullmatch(r"<strong>[^<]+</strong>　[^<｜]+｜[^<｜]+", title), title
     bullets = re.findall(r"<li>(.*?)</li>", projects, re.S)
     assert all(re.match(r"<strong>[^<]+：</strong>.+", bullet) for bullet in bullets)
-    for name in ("resume-industry.html", "resume-academic.html"):
-        text = (ROOT / "templates" / name).read_text(encoding="utf-8")
-        assert "<strong>{{PROJECT_TITLE}}</strong>　{{PROJECT_SUBTITLE}}｜{{PROJECT_ROLE}}" in text
+    assert "<strong>{{PROJECT_TITLE}}</strong>　{{PROJECT_SUBTITLE}}｜{{PROJECT_ROLE}}" in template
+
+
+def test_academic_template_export() -> None:
+    text = (ROOT / "templates/resume-academic.html").read_text(encoding="utf-8")
+    # Exercise repeated headers, author markup, publication status and page furniture.
+    text = text.replace("{{NAME_ZH}}", "示例候选人")
+    text = text.replace("{{PUBLISHED_AUTHORS_HTML}}", "<strong>Example, A.</strong><sup>#</sup>, Sample, B.")
+    text = text.replace("{{SUBMISSION_STATUS}}", "under review")
+    parser = _ResumeHTMLParser()
+    parser.feed(text)
+    parser.finalize()
+    headings = [title for title, _ in parser.sections]
+    assert headings == ["教育背景", "研究方向", "学术论文", "科研经历", "科研经历（续）", "数据、代码与软件著作权", "学术交流", "教学与社会工作", "荣誉奖励", "专业技能"]
+    body = "\n".join(line for _, lines in parser.sections for line in lines)
+    assert "Example, A.#, Sample, B." in body
+    assert "(under review)" in body
+    assert "1 / 2" not in body and "2 / 2" not in body
+    assert "{{PROJECT_SUBTITLE}}｜{{PROJECT_ROLE}}" in body
 
 
 def test_compact_header_contacts() -> None:
@@ -134,5 +150,6 @@ if __name__ == "__main__":
     test_export_from_html()
     test_export_academic_track()
     test_resume_presentation_contract()
+    test_academic_template_export()
     test_compact_header_contacts()
     print("OK all tests")

@@ -10,6 +10,8 @@ Offer comparison includes a local editable board, source-backed shared dimension
 
 > **Facts in the archive → current job requirements drive selection and narrative → past final resumes guide expression and layout.** The assistant applies the skill’s narrative and layout standards, rewrites projects for the role, checks the actual PDF for page count and readability, and synchronizes application text. Switch companies without losing history; if a number is unclear, the assistant asks first—**it won’t invent one for you**.
 
+**Academic applications:** For Chinese university teaching and research roles, create an academic CV of up to two pages with familiar education, research, publications, conferences, and teaching sections. Emphasize personal research contributions and project responsibilities, verify publication labels and submission status, and export a PDF named for sending plus matching plain text.
+
 **Good for:** internship / campus / job seekers; people with many projects, many different roles to apply to, or anyone worried an AI might fabricate numbers.
 
 **Hard to mess up:** you can redo anything; if you’re unsure, say “roughly” or “not sure”.
@@ -37,7 +39,7 @@ Offer comparison includes a local editable board, source-backed shared dimension
 | Career archive | Facts maintained by the AI in the background; no need to retell when you switch roles |
 | Base HTML | General resume not tied to one company |
 | Tailored HTML | One-page layout compressed for a specific role |
-| Matching PDF | Email attachment |
+| PDF | Email attachment named for the recipient or using the candidate name and institution |
 | Matching `.txt` | Paste into online application forms |
 
 Say **“update my resume / make an application version / update my experience / search open roles / log application progress”**—**no need to remember the package name**.

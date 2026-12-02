@@ -61,7 +61,7 @@ flowchart LR
 | 给 JD 制作投递版 | [resume.md](workflows/resume.md) Mode · jd：执行技能内叙事/排版规则并参考相关定稿，以当前 JD 决定选材和叙事；完成内容审阅、实际 PDF 视觉验收及文本同步后首次交付；有 offers/ 则看板联动 |
 | 第三方岗感兴趣 / 已打招呼 | [job-match.md](workflows/job-match.md) 投递通道：入库 `待确认` → 平台沟通 → `待投递` → 出投递版 → 发简历后进进度表 |
 | 只改一句 | [workflows/patch.md](workflows/patch.md)：改 HTML → 最小 ssot 回写 → validate |
-| 学术版简历 | `academic` 轨 + `templates/resume-academic.html` |
+| 学术版简历 | `academic` 轨 + [学术版规则](rules/resume.md#学术版高校教研求职) + `templates/resume-academic.html` |
 | 搜可投岗位 / 刷新岗位表 | [workflows/candidate-profile.md](workflows/candidate-profile.md)（步骤 0 默认刷新）→ [workflows/job-match.md](workflows/job-match.md)：脑暴 → 多渠道实搜 → 审计入库 |
 | 搜可投 + 招聘网站访问 | [workflows/job-match.md](workflows/job-match.md) step 2: local Chrome first; follow Website access below |
 | 总结技能/求职偏好 / 适合投什么 | [workflows/candidate-profile.md](workflows/candidate-profile.md) |

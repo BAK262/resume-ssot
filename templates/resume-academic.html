@@ -1,82 +1,98 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{NAME_ZH}} - 简历（学术·储备）</title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-:root { --text: #111827; --line: #d1d5db; --base: 14.5px; }
-* { margin: 0; padding: 0; box-sizing: border-box; }
-@page { size: A4; margin: 10mm 12mm; }
-body {
-    font-family: "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
-    color: var(--text); font-size: var(--base); line-height: 1.42;
-    width: 100%;
-}
-.header { margin-bottom: 10px; }
-h1 { font-size: 1.42em; font-weight: 700; padding-bottom: 2px; border-bottom: 1px solid var(--line); }
-.name-en { font-weight: 500; font-size: 0.62em; opacity: 0.7; margin-left: 8px; }
-.contact-links { display: flex; flex-wrap: wrap; gap: 4px 1.25em; margin-top: 4px; }
-a { color: inherit; text-decoration: underline; }
-.section { margin-bottom: 8px; }
-h2 { font-size: 1.05em; font-weight: 600; margin-bottom: 3px; border-bottom: 1px solid var(--line); }
-.line { display: flex; justify-content: space-between; gap: 10px; }
-.date { opacity: 0.7; font-size: 0.86em; white-space: nowrap; }
-ul, .pubs { padding-left: 18px; }
-li { margin: 2px 0; }
-.highlight { font-weight: 600; }
-@media screen { body { max-width: 186mm; margin: 16px auto; } }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{DELIVERY_TITLE}}</title>
+<style>
+:root { --text: #20252b; --accent: #44576b; --muted: #59616a; --panel: #eef2f6; }
+* { box-sizing: border-box; }
+@page { size: A4; margin: 12mm 16mm; }
+body { margin: 0; width: 100%; color: var(--text); font-family: "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif; font-size: 10.5pt; line-height: 1.42; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+.sheet { position: relative; min-height: 272mm; padding-bottom: 5mm; }
+.sheet + .sheet { break-before: page; }
+.header { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid var(--accent); padding-bottom: 9px; margin-bottom: 10px; }
+h1 { font-size: 24pt; color: var(--accent); letter-spacing: 3px; margin-bottom: 5px; }
+.name-en { font: 14pt "Times New Roman", serif; letter-spacing: 0; color: var(--muted); margin-left: 8px; }
+.contacts { font-size: 9.5pt; line-height: 1.65; }
+.photo { width: 76px; height: 100px; object-fit: cover; object-position: center 18%; }
+.section { margin-bottom: 12px; }
+h2 { font-size: 12pt; line-height: 1.25; font-weight: 700; letter-spacing: 1px; color: var(--accent); background: var(--panel); border-left: 3px solid var(--accent); padding: 2px 7px; margin-bottom: 6px; break-after: avoid; }
+h3 { font-size: 10.5pt; color: var(--accent); margin: 6px 0 3px; break-after: avoid; }
+a { color: inherit; text-decoration: underline; text-decoration-color: #a3adb7; text-underline-offset: 2px; }
+.line { display: flex; justify-content: space-between; gap: 12px; }
+.line > :first-child { min-width: 0; }
+.date { flex-shrink: 0; white-space: nowrap; color: var(--muted); font-size: 9.5pt; }
+.sub { font-size: 9.5pt; color: var(--muted); margin-top: 1px; }
+.edu, .research-item { margin-bottom: 6px; break-inside: avoid; }
+.research-item p { margin-top: 2px; }
+.item { margin-bottom: 8px; break-inside: avoid; }
+.item ul { padding-left: 18px; margin-top: 4px; }
+.item li { margin-bottom: 3px; }
+.pubs { padding-left: 20px; font-family: "Times New Roman", "Microsoft YaHei", "Noto Sans CJK SC", serif; font-size: 10.5pt; line-height: 1.35; }
+.pubs li { padding-left: 1px; margin-bottom: 5px; break-inside: avoid; }
+.pubs a { text-decoration: none; }
+.tag { font-size: 9.5pt; font-weight: 700; white-space: nowrap; }
+.status { white-space: nowrap; }
+sup { font-size: 8pt; }
+.compact { padding-left: 18px; }
+.compact li { margin-bottom: 3px; }
+.skills p { margin-bottom: 5px; }
+.footer { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 8.5pt; color: #64717e; border-top: 1px solid #c8ced4; padding-top: 4px; }
+@media screen { body { max-width: 178mm; margin: 24px auto; } .sheet + .sheet { border-top: 1px dashed #bac2ca; margin-top: 25px; padding-top: 15px; } }
+@media print { html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
 </head>
 <body>
-    <header class="header">
-        <h1>{{NAME_ZH}} <span class="name-en">{{NAME_EN}}</span></h1>
-        <div class="contact-links">
-            <span>{{AFFILIATION}}</span>
-            <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>
-            <a href="{{GITHUB_URL}}">GitHub</a>
-            <a href="{{PORTFOLIO_URL}}">作品集</a>
-            <a href="{{ORCID_URL}}">ORCID</a>
+<!-- Adapt page breaks to actual content; remove empty sections and unused optional fields. -->
+<div class="sheet">
+<header class="header">
+    <div>
+        <h1>{{NAME_ZH}}<span class="name-en">{{NAME_EN}}</span></h1>
+        <div class="contacts">{{AFFILIATION}}<br>
+            电话：{{PHONE}}　邮箱：<a href="mailto:{{EMAIL}}">{{EMAIL}}</a><br>
+            <a href="{{ORCID_URL}}">ORCID：{{ORCID_ID}}</a>　<a href="{{GITHUB_URL}}">GitHub：{{GITHUB_NAME}}</a>
         </div>
-    </header>
-
-    <section class="section">
-        <h2>教育</h2>
-        <div class="line"><span>{{EDUCATION_LINE}}</span><span class="date">{{DATE_RANGE}}</span></div>
-    </section>
-
-    <section class="section">
-        <h2>研究兴趣</h2>
-        <p>{{RESEARCH_INTERESTS}}</p>
-    </section>
-
-    <section class="section">
-        <h2>发表</h2>
-        <ol class="pubs">
-            <li>{{PUBLICATION_1}}</li>
-        </ol>
-    </section>
-
-    <section class="section">
-        <h2>项目</h2>
-        <div class="line"><span><strong>{{PROJECT_TITLE}}</strong>　{{PROJECT_SUBTITLE}}｜{{PROJECT_ROLE}}</span><span class="date">{{PROJECT_DATES}}</span></div>
-        <!-- Expand the substantive narrative using the shared resume rules. -->
-        <ul>
-            <li><strong>{{PROJECT_LABEL_1}}：</strong>{{PROJECT_BULLET_1}}</li>
-        </ul>
-    </section>
-
-    <section class="section">
-        <h2>学术报告</h2>
-        <ul><li>{{TALK_1}}</li></ul>
-    </section>
-
-    <section class="section">
-        <h2>荣誉与服务</h2>
-        <ul>
-            <li>{{HONOR_OR_SERVICE_1}}</li>
-        </ul>
-    </section>
+    </div>
+    <!-- Enable only when requested or configured: <img class="photo" src="{{PHOTO_SRC}}" alt="{{NAME_ZH}}证件照"> -->
+</header>
+<section class="section">
+    <h2>教育背景</h2>
+    <div class="edu"><div class="line"><span><strong>{{PHD_SCHOOL}}</strong>　{{PHD_MAJOR}}，博士研究生{{PHD_PROGRAM_NOTE}}</span><span class="date">{{PHD_START}}—至今</span></div><div class="sub">{{PHD_DEPARTMENT}}　｜　导师：{{ADVISOR}}　｜　预计{{GRADUATION_DATE}}毕业</div></div>
+    <div class="edu"><div class="line"><span><strong>{{BACHELOR_SCHOOL}}</strong>　{{BACHELOR_MAJOR}}，{{BACHELOR_DEGREE}}</span><span class="date">{{BACHELOR_DATES}}</span></div><div class="sub">{{BACHELOR_DEPARTMENT}}</div></div>
+</section>
+<section class="section"><h2>研究方向</h2><p>{{RESEARCH_FOCUS_PARAGRAPH}}</p></section>
+<section class="section">
+    <h2>学术论文</h2>
+    <ol class="pubs">
+        <!-- Repeat published entries in reverse chronological order; use verified author symbols and optional tags. -->
+        <li>{{PUBLISHED_AUTHORS_HTML}} ({{PUBLICATION_YEAR}}). {{PUBLICATION_TITLE}}. <em>{{JOURNAL_VOLUME}}</em>{{ISSUE_PAGES}}. <span class="tag">[{{VERIFIED_PUBLICATION_TAGS}}]</span></li>
+        <!-- Remove optional tags if unverified; use the actual submission status, never an assumed one. -->
+        <li>{{MANUSCRIPT_AUTHORS_HTML}} {{MANUSCRIPT_TITLE}}. <em>{{SUBMISSION_JOURNAL}}</em>. <span class="tag">[{{VERIFIED_SUBMISSION_TAG}}]</span> <span class="status">({{SUBMISSION_STATUS}})</span></li>
+    </ol>
+</section>
+<section class="section">
+    <h2>科研经历</h2>
+    <div class="research-item"><div class="line"><strong>{{RESEARCH_TITLE}}</strong><span class="date">{{RESEARCH_DATES}}</span></div><div class="sub">{{RESEARCH_INSTITUTION}}｜{{RESEARCH_ROLE}}</div><p>{{RESEARCH_CONTRIBUTION}}</p></div>
+    <div class="research-item"><div class="line"><strong>{{COLLABORATION_TITLE}}</strong><span class="date">{{COLLABORATION_DATES}}</span></div><div class="sub">{{COLLABORATION_INSTITUTION}}｜{{COLLABORATION_ROLE}}</div><p>{{COLLABORATION_CONTRIBUTION}}</p></div>
+</section>
+<!-- Keep page furniture outside sections so plain-text export omits it. -->
+<div class="footer">{{NAME_ZH}}　｜　1 / 2</div>
+</div>
+<div class="sheet">
+<section class="section">
+    <h2>科研经历（续）</h2><h3>资助项目</h3>
+    <div class="item"><div class="line"><strong>{{PROJECT_TITLE}}</strong><span class="date">{{PROJECT_DATES}}</span></div><div class="sub">{{PROJECT_SUBTITLE}}｜{{PROJECT_ROLE}}</div>
+        <ul><li><strong>{{PROJECT_LABEL_1}}：</strong>{{PROJECT_BULLET_1}}</li><li><strong>{{PROJECT_LABEL_2}}：</strong>{{PROJECT_BULLET_2}}</li></ul>
+    </div>
+</section>
+<section class="section"><h2>数据、代码与软件著作权</h2><ul class="compact"><li><strong>数据与代码：</strong>{{OPEN_OUTPUTS_HTML}}</li><li><strong>软件著作权：</strong>{{SOFTWARE_COPYRIGHT}}</li></ul></section>
+<section class="section"><h2>学术交流</h2><ul class="compact"><li><strong>{{CONFERENCE_DATE}}　{{CONFERENCE_NAME}}：</strong>{{CONFERENCE_TOPIC}}，{{CONFERENCE_FORMAT_OR_AWARD}}。</li></ul></section>
+<section class="section"><h2>教学与社会工作</h2><ul class="compact"><li><strong>{{TEACHING_COURSE_ROLE}}</strong>（{{TEACHING_INSTITUTION}}，{{TEACHING_TERMS}}）：{{TEACHING_DUTIES}}</li><li><strong>{{SERVICE_ROLE}}</strong>（{{SERVICE_DATES}}）：{{SERVICE_DUTIES}}</li></ul></section>
+<section class="section"><h2>荣誉奖励</h2><ul class="compact"><li>{{HONORS}}</li></ul></section>
+<section class="section skills"><h2>专业技能</h2><p><strong>实验与测量：</strong>{{EXPERIMENTAL_SKILLS}}</p><p><strong>统计与计算：</strong>{{COMPUTATIONAL_SKILLS}}</p><p><strong>兴趣：</strong>{{INTERESTS}}</p></section>
+<div class="footer">{{NAME_ZH}}　｜　2 / 2</div>
+</div>
 </body>
 </html>
