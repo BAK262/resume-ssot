@@ -3,6 +3,8 @@
   const C=OfferCore, $=s=>document.querySelector(s);
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const seed=C.validate(JSON.parse($('#offer-data').textContent)), key='resume-ssot-offer-board-v1:'+seed.boardId;
+  let privateChart=false;
+  try {privateChart=localStorage.getItem(key+':private-chart')==='true';} catch {}
   let state=C.clone(seed), base=C.clone(seed), conflicts=[], tab='compare', activeId='', draft=null, unknownOnly=false,  editAction=null, storageError='';
   const fmt=(n,unit='w')=>C.known(n)?(n/(unit==='w'?10000:1000)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:1})+unit:'待确认';
   const show=v=>v==null||v===''?'待确认':typeof v==='boolean'?(v?'是':'否'):String(v);
@@ -120,16 +122,25 @@
       html+='</svg>';
     }else html+='<p class="chart-empty">填写入职日期与收入后显示逐月图</p>';
     html+='</section></div>';
-    const compare=records().map(o=>({offer:o,result:C.calculate(o,calcYear,scenario,bonusMode)}));
+    const labels=['税后到账','双边公积金','税前总额'];
+    const compare=records().map(offer=>{
+      const result=C.calculate(offer,calcYear,scenario,bonusMode);
+      const housing=C.known(result.housingPersonal)&&C.known(result.housingEmployer)?C.money(result.housingPersonal+result.housingEmployer):null;
+      return {offer,result,amounts:[result.blocked?null:result.net,result.blocked?null:housing,result.gross]};
+    });
     if(compare.length>1){
       const max=Math.max(1,...compare.map(x=>x.result.gross??0));
-      html+='<section class="chart-panel"><h3>各机会年度现金对比</h3><p class="help">条形按同一发放年份的税前现金绘制。条件未齐时展示已录小计。</p><div class="offer-bars">';
-      for(const {offer,result} of compare){
-        const housing=C.known(result.housingPersonal)&&C.known(result.housingEmployer)?C.money(result.housingPersonal+result.housingEmployer):null;
-        const amounts=[['税后到账',result.blocked?null:result.net],['双边公积金',result.blocked?null:housing],['税前总额',result.gross]];
+      const minima=labels.map((_,i)=>Math.min(...compare.map(x=>x.amounts[i]).filter(C.known)));
+      const chartAmount=(n,i)=>{
+        if(!privateChart||!C.known(n))return fmt(n);
+        const diff=Math.round((n-minima[i])/10000);
+        return 'ABC'[i]+(diff?'+'+diff:'');
+      };
+      html+=`<section class="chart-panel"><div class="offer-chart-header"><h3>各机会年度现金对比</h3><button type="button" id="chartMode" class="quiet small" aria-label="切换保密模式" aria-pressed="${privateChart}">模式：${privateChart?'保密':'公开'}</button></div><p class="help">${privateChart?'单位：万元。A、B、C 分别代表税后到账、双边公积金、税前总额的列内最低值，差额四舍五入到整数。':'条形按同一发放年份的税前现金绘制。条件未齐时展示已录小计。'}</p><div class="offer-bars">`;
+      for(const {offer,result,amounts} of compare){
         const bonuses=(C.val(offer,'components')||[]).filter(p=>scenario!=='fixed'&&p.frequency==='annual'&&p.kind==='variable'&&(!p.from||p.from.slice(0,4)<=calcYear)&&(!p.to||p.to.slice(0,4)>=calcYear));
         const bonusNotes=bonuses.map(p=>`<small>${esc(p.name||'年终奖')} ${fmt(p.amount)}${p.bonusRange?`（${esc(p.bonusRange)}）`:''}</small>`).join('');
-        html+=`<div class="offer-bar"><span class="offer-company">${esc(title(offer))}<small>${esc(C.val(offer,'position'))}</small><small>${esc(C.val(offer,'city'))}</small></span><div class="offer-plot"><div class="offer-track"><i style="width:${Math.max(0,result.gross??0)/max*100}%"></i></div><small>税前月薪 ${esc(incomeText(offer,'incomeSalary'))}</small>${bonusNotes}</div>${amounts.map(([label,n])=>`<strong>${fmt(n)}<small>${label}</small></strong>`).join('')}</div>`;
+        html+=`<div class="offer-bar"><span class="offer-company">${esc(title(offer))}<small>${esc(C.val(offer,'position'))}</small><small>${esc(C.val(offer,'city'))}</small></span><div class="offer-plot"><div class="offer-track"><i style="width:${Math.max(0,result.gross??0)/max*100}%"></i></div>${privateChart?'':`<small>税前月薪 ${esc(incomeText(offer,'incomeSalary'))}</small>${bonusNotes}`}</div>${amounts.map((n,i)=>`<strong>${chartAmount(n,i)}<small>${labels[i]}</small></strong>`).join('')}</div>`;
 
       }
       html+='</div></section>';
@@ -179,6 +190,13 @@
   function snapshot(label){const r=current();r.versions.push({id:'v-'+Date.now(),label,date:new Date().toISOString(),cells:C.clone(r.cells)});}
   function download(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.id==='chartMode'){
+      privateChart=!privateChart;
+      try {localStorage.setItem(key+':private-chart',String(privateChart));} catch {}
+      render();
+      $('#chartMode').focus();
+      return;
+    }
     if(b.dataset.tab){draft=null;tab=b.dataset.tab;render();}
     if(b.dataset.open||b.dataset.calc){activeId=b.dataset.open||b.dataset.calc;draft=null;render();}
     if(b.dataset.inline){draft=null;activeId=b.dataset.inline;openEdit(b.dataset.key);}
