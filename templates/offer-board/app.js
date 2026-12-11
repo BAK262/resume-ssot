@@ -96,7 +96,16 @@
     }else html+='<p class="chart-empty">填写入职日期与收入后显示逐月图</p>';
     html+='</section></div>';
     const compare=records().map(o=>({name:title(o),result:C.calculate(o,calcYear,scenario,bonusMode)}));
-    if(compare.length>1){const max=Math.max(1,...compare.map(x=>C.known(x.result.gross)?x.result.gross:0));html+='<section class="chart-panel"><h3>各机会年度现金对比</h3><p class="help">各机会当前报价 · 同一发放年份与现金口径；条件未齐时为已录小计。</p>'+compare.map(x=>`<div class="offer-bar"><span>${esc(x.name)}</span><div><i style="width:${C.known(x.result.gross)?Math.max(0,x.result.gross)/max*100:0}%"></i></div><strong>${fmt(x.result.gross)}</strong></div>`).join('')+'</section>';}
+    if(compare.length>1){
+      const max=Math.max(1,...compare.map(x=>x.result.gross??0));
+      html+='<section class="chart-panel"><h3>各机会年度现金对比</h3><p class="help">条形按同一发放年份的税前现金绘制。条件未齐时展示已录小计。</p><div class="offer-bars">';
+      for(const {name,result} of compare){
+        const housing=C.known(result.housingPersonal)&&C.known(result.housingEmployer)?C.money(result.housingPersonal+result.housingEmployer):null;
+        const amounts=[['税后到账',result.blocked?null:result.net],['双边公积金',result.blocked?null:housing],['税前总额',result.gross]];
+        html+=`<div class="offer-bar"><span>${esc(name)}</span><div><i style="width:${Math.max(0,result.gross??0)/max*100}%"></i></div>${amounts.map(([label,n])=>`<strong>${fmt(n)}<small>${label}</small></strong>`).join('')}</div>`;
+      }
+      html+='</div></section>';
+    }
     return html;
   }
   const schemas={
